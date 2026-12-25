@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cognitive networks of students' scientific arguments | Sean Kao</title>
+<meta name="description" content="An interactive epistemic network of students' written scientific arguments before and after peer review or a Socratic AI dialogue.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #FFFFFF; --ink: #1B2430; --soft: #5F6B7A; --rule: #E3E7EC; --tint: #F5F7F9; --link: #6B1420; --own: #3D5A80; --other: #8B1E2D; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #12171D; --ink: #E4E9EF; --soft: #9BA7B4; --rule: #2A323B; --tint: #19202A; --link: #E2A3AB; --own: #8FB3DE; --other: #E58A97; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; font-size: 1.0625rem; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+  a { color: var(--link); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-color: var(--link); }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 3px; }
+
+  .top { border-bottom: 1px solid var(--rule); }
+  .top nav { max-width: 62rem; margin: 0 auto; padding: 1rem 1.5rem; display: flex; justify-content: space-between; font-size: 0.9375rem; font-weight: 500; }
+  .top nav a { color: var(--soft); text-decoration: none; }
+  .top nav a:hover { color: var(--link); }
+
+  main { max-width: 62rem; margin: 0 auto; padding: 3rem 1.5rem 3rem; }
+  h1 { font-weight: 600; font-size: clamp(1.9rem, 4.5vw, 2.5rem); line-height: 1.12; letter-spacing: -0.015em; margin: 0 0 1rem; max-width: 40rem; }
+  .lead { max-width: 42rem; margin: 0 0 2rem; color: var(--ink); }
+  .lead.first { margin-bottom: 0.75rem; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; margin-bottom: 1rem; }
+  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+  .seg button { font: inherit; font-size: 0.9rem; font-weight: 500; color: var(--soft); background: var(--bg); border: 0; border-right: 1px solid var(--rule); padding: 0.4rem 0.8rem; cursor: pointer; }
+  .seg button:last-child { border-right: 0; }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .seg button:disabled { opacity: 0.4; cursor: default; }
+  .ctl-name { font-size: 0.8125rem; font-weight: 600; color: var(--soft); margin-right: 0.5rem; }
+  .ctl { display: inline-flex; align-items: center; }
+
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.5rem; align-items: start; }
+  .plot { position: relative; border: 1px solid var(--rule); border-radius: 8px; background: var(--tint); overflow: hidden; }
+  canvas { display: block; width: 100%; height: 34rem; touch-action: pan-y; cursor: grab; }
+  canvas.dragging { cursor: grabbing; }
+  .plot .hint { padding: 0.5rem 0.9rem 0.6rem; font-size: 0.8125rem; color: var(--soft); border-top: 1px solid var(--rule); background: var(--bg); }
+  .plot .viewbtns { position: absolute; right: 0.7rem; top: 0.7rem; }
+
+  .side { font-size: 0.9375rem; }
+  .now { border-left: 3px solid var(--link); padding: 0.1rem 0 0.1rem 0.9rem; margin: 0 0 1rem; }
+  .now .big { font-size: 1.25rem; font-weight: 600; line-height: 1.2; }
+  .now p { margin: 0.25rem 0 0; color: var(--soft); max-width: none; }
+  .detail h2 { font-size: 1.0625rem; font-weight: 600; margin: 0 0 0.15rem; line-height: 1.3; }
+  .detail .code { font-size: 0.8125rem; color: var(--soft); margin: 0 0 0.5rem; }
+  .detail p { margin: 0 0 0.75rem; }
+  .detail ol { list-style: none; margin: 0; padding: 0; }
+  .detail li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.35rem 0; border-top: 1px solid var(--rule); }
+  .detail li span:last-child { color: var(--soft); white-space: nowrap; }
+  .detail .none { color: var(--soft); }
+
+  .moves { display: grid; }
+  .moves button { font: inherit; text-align: left; border: 0; border-top: 1px solid var(--rule); background: none; color: var(--ink); padding: 0.45rem 0.4rem 0.5rem 0; cursor: pointer; display: grid; grid-template-columns: 0.9rem 1fr; align-items: baseline; }
+  .moves button:hover, .moves button[aria-pressed="true"] { background: var(--tint); }
+  .moves button:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+  .moves i { width: 0.55rem; height: 0.55rem; border-radius: 50%; display: inline-block; }
+  .moves b { font-weight: 600; font-size: 0.875rem; }
+  .moves span { grid-column: 2; font-size: 0.8125rem; color: var(--soft); line-height: 1.35; }
+  .moves button.off { opacity: 0.45; }
+  .key { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; font-size: 0.8125rem; color: var(--soft); margin-top: 0.9rem; }
+  .key i { width: 0.6rem; height: 0.6rem; border-radius: 50%; display: inline-block; margin-right: 0.35rem; vertical-align: baseline; }
+  .key b { display: inline-block; width: 1.4rem; height: 3px; margin-right: 0.35rem; vertical-align: middle; border-radius: 2px; }
+
+  .notes { margin: 2rem 0 0; max-width: none; font-size: 0.8125rem; color: var(--soft); }
+  .notes h2 { font-size: 0.875rem; font-weight: 600; color: var(--soft); margin: 0 0 0.6rem; }
+  .notes p { margin: 0 0 0.8rem; }
+
+  @media (max-width: 52rem) {
+    .stage { grid-template-columns: 1fr; }
+    canvas { height: 24rem; }
+  }
+</style>
+</head>
+<body>
+<header class="top"><nav><a href="index.html">Sean Kao</a><a href="index.html#publications">publications</a></nav></header>
+
+<main>
+  <h1>Cognitive networks of students' scientific arguments</h1>
+  <p class="lead first">Each point is a move in a written scientific argument. A line connects two moves that appear in the same essay. The thicker the line, the more students made both.</p>
+  <p class="lead">After a dialogue with a Socratic AI, students’ revised essays connected counterarguments and comparisons of competing arguments to the rest of their reasoning.</p>
+
+  <div class="controls">
+    <span class="ctl"><span class="ctl-name" id="lg">Group</span>
+      <span class="seg" role="group" aria-labelledby="lg" id="groupSeg">
+        <button type="button" data-g="CO">Control</button>
+        <button type="button" data-g="ADI">Human peer</button>
+        <button type="button" data-g="AI" aria-pressed="true">Socratic AI</button>
+      </span></span>
+    <span class="ctl"><span class="ctl-name" id="lt">Time</span>
+      <span class="seg" role="group" aria-labelledby="lt" id="timeSeg">
+        <button type="button" data-t="Pre">Pre</button>
+        <button type="button" data-t="Post" aria-pressed="true">Post</button>
+      </span></span>
+  </div>
+
+  <div class="stage">
+    <div>
+      <div class="plot">
+        <canvas id="cv" role="img" aria-label="Network of twelve argument moves. Use the list of moves to select one and highlight its connections."></canvas>
+        <div class="viewbtns"><span class="seg" role="group" aria-label="View">
+          <button type="button" id="v2" aria-pressed="true">2D</button>
+          <button type="button" id="v3" aria-pressed="false">3D</button>
+        </span></div>
+        <div class="hint" id="hint">Select a point to highlight its connections.</div>
+      </div>
+      <div class="key" id="key"></div>
+    </div>
+
+    <aside class="side">
+      <div class="moves" id="moves"></div>
+    </aside>
+  </div>
+
+  <p class="notes">The networks were built with epistemic network analysis (<a href="https://doi.org/10.18608/jla.2016.33.3">Shaffer, Collier, and Ruis, 2016</a>).<br>Full results in <a href="https://doi.org/10.21203/rs.3.rs-11227318/v1">Kao, Woltering, and Grant (2026)</a>.</p>
+</main>
+
+<script>
+(function () {
+  // ---- Data: group means exported from the ENA model (aggregate only) ----
+  var CODES = [
+    { id: 'M.Claim',    name: 'Own claim',                 own: true,  p: [-0.0085,  0.0018, -0.1971], def: 'States a claim.' },
+    { id: 'D.Claim',    name: "Another's claim",           own: false, p: [-0.5759,  0.1869,  0.2080], def: 'Identifies someone else\u2019s claim.' },
+    { id: 'M.Evidence', name: 'Own evidence',              own: true,  p: [ 0.0020,  0.6937,  0.0755], def: 'Gives evidence for a claim.' },
+    { id: 'D.Evidence', name: "Another's evidence",        own: false, p: [-0.7554,  0.7565, -0.4755], def: 'Identifies someone else\u2019s evidence.' },
+    { id: 'M.Reason',   name: 'Own reasoning',             own: true,  p: [ 0.8219,  0.4165,  1.0635], def: 'Explains how the evidence supports the claim.' },
+    { id: 'D.Warrant',  name: "Another's warrant",         own: false, p: [-0.9982, -0.2523,  0.1676], def: 'Identifies the warrant someone else gave.' },
+    { id: 'M.Explain',  name: 'Integrated explanation',    own: true,  p: [ 0.3720, -1.4197,  0.2449], def: 'Combines claim, evidence, and reasoning into one explanation.' },
+    { id: 'D.Reason',   name: "Another's reasoning",       own: false, p: [ 0.9972,  0.2121, -1.2415], def: 'Identifies how someone else justified a claim.' },
+    { id: 'D.Counter',  name: 'Counterargument',           own: false, p: [-0.6311, -0.4260,  0.2420], def: 'Challenges someone else\u2019s claim.' },
+    { id: 'D.EvalArgu', name: 'Weighs two arguments',      own: false, p: [-0.3946, -0.2107,  0.0028], def: 'Argues that one of two arguments is more convincing.' },
+    { id: 'D.EvalExp',  name: 'Explains which is stronger',own: false, p: [-0.3262,  0.0255,  0.2105], def: 'Explains why one argument is stronger and the other weaker.' },
+    { id: 'D.NewArg',   name: 'Builds a new argument',     own: false, p: [-0.5879, -0.1779, -0.1880], def: 'Compares two arguments and builds a better one.' }
+  ];
+  var N = CODES.length, PAIRS = [];
+  for (var j = 1; j < N; j++) for (var i = 0; i < j; i++) PAIRS.push([i, j]);
+  var E = PAIRS.length; // 66
+
+  function sparse(o) { var m = new Array(E).fill(0), c = new Array(E).fill(0); Object.keys(o).forEach(function (k) { m[+k] = o[k][0]; c[+k] = o[k][1]; }); return { m: m, c: c }; }
+  var DATA = {
+    CO_Pre:  sparse({ 0: [333, 1], 1: [333, 1], 6: [333, 1] }),
+    CO_Post: sparse({ 0: [136, 1], 3: [333, 1], 6: [469, 2], 7: [136, 1], 15: [803, 3], 16: [136, 1], 19: [136, 1] }),
+    ADI_Pre: sparse({ 2: [192, 1], 7: [192, 1], 8: [526, 2], 15: [333, 1] }),
+    AI_Pre:  sparse({ 3: [333, 1], 15: [333, 1] }),
+    ADI_Post: {
+      m: [909,1337,383,1286,489,488,1750,383,1144,624,0,0,0,0,0,1120,86,519,464,791,0,2157,172,692,308,636,0,742,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      c: [6,11,4,9,4,5,13,4,10,6,0,0,0,0,0,9,1,5,4,7,0,12,2,6,3,6,0,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    },
+    AI_Post: {
+      m: [1404,1443,826,1248,551,792,1126,614,584,456,2294,1213,1252,1162,829,2035,1140,937,765,1053,1653,865,532,532,373,555,587,687,1091,549,488,496,433,1005,882,214,687,526,459,237,191,495,601,205,142,222,111,167,167,111,222,222,111,111,111,457,346,316,230,111,457,371,111,197,260,222],
+      c: [18,18,11,15,8,10,14,8,8,6,26,16,16,14,11,24,15,13,11,13,20,11,7,7,5,7,8,9,13,7,7,6,6,12,11,3,9,7,6,4,2,7,8,3,2,4,2,3,3,2,4,4,2,2,2,7,5,5,4,2,7,6,2,3,4,4]
+    }
+  };
+  Object.keys(DATA).forEach(function (k) { DATA[k].m = DATA[k].m.map(function (v) { return v / 10000; }); });
+  var WMAX = 0.2294;
+  var GROUP_NAME = { CO: 'Control', ADI: 'Human peer', AI: 'Socratic AI' };
+  var TIME_NAME = { Pre: 'first draft', Post: 'revision' };
+
+  // ---- State ----
+  var st = { g: 'AI', t: 'Post', diff: false, sel: -1, hover: -1, yaw: -0.5, pitch: 0.28, flat: true };
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cur = new Array(E).fill(0), from = cur.slice(), to = cur.slice(), tStart = 0, DUR = reduce ? 0 : 450;
+  var flatK = 1, flatFrom = 1, flatTo = 1, flatStart = 0, origin = { x: 0, y: 0 };
+
+  function target() {
+    if (st.diff) return DATA.AI_Post.m.map(function (v, k) { return v - DATA.ADI_Post.m[k]; });
+    return DATA[st.g + '_' + st.t].m.slice();
+  }
+  function counts() { return st.diff ? null : DATA[st.g + '_' + st.t].c; }
+
+  // ---- Canvas ----
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d'), W = 0, H = 0, dpr = 1, screen = [];
+  function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function resize() { var r = cv.getBoundingClientRect(); dpr = window.devicePixelRatio || 1; W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw(); }
+
+  function project() {
+    var k = flatK, yaw = st.yaw * (1 - k), pitch = st.pitch * (1 - k);
+    var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), persp = 0.22 * (1 - k);
+    var raw = CODES.map(function (c) {
+      var x = c.p[0], y = c.p[1], z = c.p[2] * (1 - k);
+      var x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+      var y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+      var f = 1 / (1 - z2 * persp * 0.5);
+      return { u: x1 * f, v: y1 * f, z: z2, f: f };
+    });
+    // fit the current projection inside the canvas, leaving room for labels
+    var u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    raw.forEach(function (q) { u0 = Math.min(u0, q.u); u1 = Math.max(u1, q.u); v0 = Math.min(v0, q.v); v1 = Math.max(v1, q.v); });
+    var padX = W < 480 ? 52 : 96, padY = 34;
+    var scale = Math.min((W - 2 * padX) / Math.max(0.5, u1 - u0), (H - 2 * padY) / Math.max(0.5, v1 - v0));
+    var mu = (u0 + u1) / 2, mv = (v0 + v1) / 2;
+    screen = raw.map(function (q) { return { x: W / 2 + (q.u - mu) * scale, y: H / 2 - (q.v - mv) * scale, z: q.z, f: q.f }; });
+    origin = { x: W / 2 - mu * scale, y: H / 2 + mv * scale };
+  }
+
+  function strength(i) { var s = 0; for (var k = 0; k < E; k++) if (PAIRS[k][0] === i || PAIRS[k][1] === i) s += Math.abs(cur[k]); return s; }
+
+  function draw() {
+    if (!W) return;
+    project();
+    ctx.clearRect(0, 0, W, H);
+    var ink = css('--ink'), soft = css('--soft'), own = css('--own'), other = css('--other'), bg = css('--tint');
+    var focus = st.sel >= 0 ? st.sel : st.hover;
+
+    // axes of the flat ENA plot, faded out in 3D
+    if (flatK > 0.02) {
+      ctx.globalAlpha = 0.9 * flatK; ctx.strokeStyle = css('--rule'); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(10, origin.y); ctx.lineTo(W - 10, origin.y); ctx.moveTo(origin.x, 10); ctx.lineTo(origin.x, H - 10); ctx.stroke();
+      ctx.fillStyle = soft; ctx.font = '500 11px "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif'; ctx.textBaseline = 'alphabetic';
+      ctx.textAlign = 'right'; ctx.fillText('SVD1 (13.3%)', W - 12, origin.y - 6);
+      ctx.textAlign = 'left'; ctx.fillText('SVD2 (12.4%)', origin.x + 6, 20);
+      ctx.globalAlpha = 1;
+    }
+
+    // edges, far to near
+    var order = [];
+    for (var k = 0; k < E; k++) if (Math.abs(cur[k]) > 0.0004) order.push(k);
+    order.sort(function (a, b) { return (screen[PAIRS[a][0]].z + screen[PAIRS[a][1]].z) - (screen[PAIRS[b][0]].z + screen[PAIRS[b][1]].z); });
+    order.forEach(function (k) {
+      var a = screen[PAIRS[k][0]], b = screen[PAIRS[k][1]], w = Math.abs(cur[k]) / WMAX;
+      var on = focus < 0 || PAIRS[k][0] === focus || PAIRS[k][1] === focus;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+      ctx.lineWidth = Math.max(0.6, w * 11);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = st.diff ? (cur[k] >= 0 ? other : own) : ink;
+      ctx.globalAlpha = on ? Math.min(0.9, 0.16 + w * 0.7) : 0.05;
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+
+    // nodes, far to near
+    var idx = CODES.map(function (_, i) { return i; }).sort(function (a, b) { return screen[a].z - screen[b].z; });
+    idx.forEach(function (i) {
+      var s = screen[i], str = strength(i), empty = str < 0.0004, r = empty ? 3.5 : (5 + Math.min(1, str / 1.1) * 9) * s.f;
+      var linked = focus < 0 || i === focus || Math.abs(cur[pairIndex(i, focus)]) > 0.0004;
+      var col = CODES[i].own ? own : other;
+      s.r = r; s.empty = empty;
+      ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+      if (empty) { // a move that no essay in this view pairs with another is not drawn, unless selected from the list
+        if (i !== st.sel) return;
+        ctx.globalAlpha = 1; ctx.fillStyle = bg; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = ink; ctx.stroke();
+        return;
+      }
+      ctx.globalAlpha = linked ? 1 : 0.25;
+      ctx.fillStyle = col; ctx.fill();
+      ctx.lineWidth = i === st.sel ? 3 : 1.5; ctx.strokeStyle = i === st.sel ? ink : bg; ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+
+    // labels with simple collision avoidance
+    ctx.font = '500 12.5px "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif';
+    ctx.textBaseline = 'middle';
+    var placed = screen.filter(function (q, qi) { return !q.empty || qi === st.sel; }).map(function (q) { var rr = (q.r || 6) + 1; return [q.x - rr, q.y - rr, q.x + rr, q.y + rr]; }), pri = idx.slice().sort(function (a, b) { return (b === focus) - (a === focus) || strength(b) - strength(a); });
+    pri.forEach(function (i) {
+      if (screen[i].empty && i !== st.sel) return;
+      var s = screen[i], text = CODES[i].name, tw = ctx.measureText(text).width, th = 15, gap = s.r + 5;
+      var opts = [[gap, 0, 'left'], [-gap, 0, 'right'], [0, -gap - 6, 'center'], [0, gap + 7, 'center']];
+      if (s.x > W * 0.55) opts = [opts[0], opts[2], opts[3], opts[1]]; else opts = [opts[1], opts[2], opts[3], opts[0]];
+      for (var o = 0; o < opts.length; o++) {
+        var ax = s.x + opts[o][0], ay = s.y + opts[o][1], al = opts[o][2];
+        var x0 = al === 'left' ? ax : al === 'right' ? ax - tw : ax - tw / 2, rect = [x0 - 2, ay - th / 2, x0 + tw + 2, ay + th / 2];
+        if (rect[0] < 2 || rect[2] > W - 2 || rect[1] < 2 || rect[3] > H - 4) continue;
+        var hit = placed.some(function (p) { return rect[0] < p[2] && rect[2] > p[0] && rect[1] < p[3] && rect[3] > p[1]; });
+        if (hit && i !== focus) continue;
+        placed.push(rect);
+        var linked = focus < 0 || i === focus || Math.abs(cur[pairIndex(i, focus)]) > 0.0004;
+        ctx.globalAlpha = (s.empty && i !== focus) ? 0.5 : (linked ? 1 : 0.3);
+        ctx.textAlign = al; ctx.fillStyle = i === focus ? ink : soft;
+        if (i === focus) ctx.font = '600 12.5px "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif';
+        ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = bg; ctx.strokeText(text, ax, ay);
+        ctx.fillText(text, ax, ay);
+        if (i === focus) ctx.font = '500 12.5px "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif';
+        break;
+      }
+    });
+    ctx.globalAlpha = 1;
+  }
+  function pairIndex(a, b) { if (a === b || a < 0 || b < 0) return -1; var i = Math.min(a, b), j = Math.max(a, b); return j * (j - 1) / 2 + i; }
+
+  // ---- Animation loop ----
+  var last = 0;
+  function tick(now) {
+    var dirty = false;
+    if (tStart) { var u = DUR ? Math.min(1, (now - tStart) / DUR) : 1, e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; for (var k = 0; k < E; k++) cur[k] = from[k] + (to[k] - from[k]) * e; if (u >= 1) tStart = 0; dirty = true; }
+    if (flatStart) { var v = DUR ? Math.min(1, (now - flatStart) / DUR) : 1; flatK = flatFrom + (flatTo - flatFrom) * v; if (v >= 1) flatStart = 0; dirty = true; }
+    last = now;
+    if (dirty) draw();
+    requestAnimationFrame(tick);
+  }
+
+  // ---- Panels ----
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function panels() {
+    var t = target();
+    var present = CODES.map(function (c, i) { for (var k = 0; k < E; k++) if ((PAIRS[k][0] === i || PAIRS[k][1] === i) && Math.abs(t[k]) > 0.0004) return true; return false; });
+    btns.forEach(function (b, k) { b.classList.toggle('off', !present[k]); });
+  }
+
+  var movesEl = document.getElementById('moves'), btns = [];
+  CODES.forEach(function (c, i) {
+    var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = '<i style="background:var(' + (c.own ? '--own' : '--other') + ')"></i><b>' + esc(c.name) + '</b><span>' + esc(c.def) + '</span>';
+    b.addEventListener('click', function () { select(st.sel === i ? -1 : i); });
+    btns[i] = b;
+  });
+  // list the moves of one's own argument first, then the moves that engage with another person's argument
+  CODES.map(function (c, i) { return i; }).sort(function (a, b) { return (CODES[b].own - CODES[a].own) || (a - b); }).forEach(function (i) { movesEl.appendChild(btns[i]); });
+  function key() {
+    document.getElementById('key').innerHTML = st.diff
+      ? '<span><b style="background:var(--other)"></b>Stronger with Socratic AI</span><span><b style="background:var(--own)"></b>Stronger with peer review</span>'
+      : '<span><i style="background:var(--own)"></i>Building one\u2019s own argument</span><span><i style="background:var(--other)"></i>Engaging with another person\u2019s argument</span>';
+  }
+
+  function select(i) { st.sel = i; btns.forEach(function (b, k) { b.setAttribute('aria-pressed', k === i ? 'true' : 'false'); }); panels(); draw(); }
+  function go() {
+    from = cur.slice(); to = target(); tStart = performance.now();
+    Array.prototype.forEach.call(document.querySelectorAll('#groupSeg button'), function (b) { b.setAttribute('aria-pressed', !st.diff && b.dataset.g === st.g ? 'true' : 'false'); });
+    Array.prototype.forEach.call(document.querySelectorAll('#timeSeg button'), function (b) { b.setAttribute('aria-pressed', !st.diff && b.dataset.t === st.t ? 'true' : 'false'); });
+    key(); panels();
+  }
+  document.getElementById('groupSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; st.g = b.dataset.g; st.diff = false; go(); });
+  document.getElementById('timeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; st.t = b.dataset.t; st.diff = false; go(); });
+  function setFlat(f) { st.flat = f; flatFrom = flatK; flatTo = f ? 1 : 0; flatStart = performance.now(); document.getElementById('v2').setAttribute('aria-pressed', f ? 'true' : 'false'); document.getElementById('v3').setAttribute('aria-pressed', f ? 'false' : 'true'); document.getElementById('hint').textContent = f ? 'Select a point to highlight its connections.' : 'The third dimension (SVD3) is added. Drag to rotate.'; }
+  document.getElementById('v2').addEventListener('click', function () { setFlat(true); });
+  document.getElementById('v3').addEventListener('click', function () { setFlat(false); });
+
+  // ---- Pointer ----
+  var dragging = false, moved = 0, px = 0, py = 0;
+  function pick(x, y) { var best = -1, bd = 18; screen.forEach(function (s, i) { if (s.empty && i !== st.sel) return; var d = Math.hypot(s.x - x, s.y - y) - (s.r || 6); if (d < bd) { bd = d; best = i; } }); return best; }
+  function pos(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  cv.addEventListener('pointerdown', function (e) { dragging = true; moved = 0; px = e.clientX; py = e.clientY; cv.setPointerCapture(e.pointerId); cv.classList.add('dragging'); });
+  cv.addEventListener('pointermove', function (e) {
+    if (dragging) { var dx = e.clientX - px, dy = e.clientY - py; moved += Math.abs(dx) + Math.abs(dy); px = e.clientX; py = e.clientY; if (!st.flat && moved > 3) { st.yaw += dx * 0.008; st.pitch = Math.max(-1.3, Math.min(1.3, st.pitch + dy * 0.008)); draw(); } return; }
+    var p = pos(e), h = pick(p[0], p[1]); if (h !== st.hover) { st.hover = h; cv.style.cursor = h >= 0 ? 'pointer' : 'grab'; draw(); }
+  });
+  function up(e) { if (!dragging) return; dragging = false; cv.classList.remove('dragging'); if (moved <= 3) { var p = pos(e), h = pick(p[0], p[1]); select(h === st.sel ? -1 : h); } }
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', function () { dragging = false; cv.classList.remove('dragging'); });
+  cv.addEventListener('pointerleave', function () { if (st.hover >= 0) { st.hover = -1; draw(); } });
+
+  window.addEventListener('resize', resize);
+  if (window.matchMedia) { var mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', draw); }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+
+  // optional deep link, e.g. #g=ADI&t=Post&view=flat&sel=8 or #diff=1
+  (location.hash || '').replace(/^#/, '').split('&').forEach(function (kv) {
+    var p = kv.split('='), k = p[0], v = p[1];
+    if (k === 'g' && GROUP_NAME[v]) st.g = v;
+    if (k === 't' && TIME_NAME[v]) st.t = v;
+    if (k === 'view' && v === '3d') { st.flat = false; flatK = 0; }
+    if (k === 'sel' && +v >= 0 && +v < N) { st.sel = +v; }
+  });
+  setFlat(st.flat); flatK = st.flat ? 1 : 0; flatStart = 0;
+  cur = target(); to = cur.slice(); go(); tStart = 0; cur = target();
+  if (st.sel >= 0) select(st.sel);
+  resize(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
