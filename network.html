@@ -107,8 +107,8 @@
       <div class="plot">
         <canvas id="cv" role="img" aria-label="Network of twelve argument moves. Use the list of moves to select one and highlight its connections."></canvas>
         <div class="viewbtns"><span class="seg" role="group" aria-label="View">
-          <button type="button" id="v2" aria-pressed="true">2D</button>
-          <button type="button" id="v3" aria-pressed="false">3D</button>
+          <button type="button" id="v2" aria-pressed="false">2D</button>
+          <button type="button" id="v3" aria-pressed="true">3D</button>
         </span></div>
         <div class="hint" id="hint">Select a point to highlight its connections.</div>
       </div>
@@ -165,10 +165,10 @@
   var TIME_NAME = { Pre: 'first draft', Post: 'revision' };
 
   // ---- State ----
-  var st = { g: 'AI', t: 'Post', diff: false, sel: -1, hover: -1, yaw: -0.5, pitch: 0.28, flat: true };
+  var st = { g: 'AI', t: 'Post', diff: false, sel: -1, hover: -1, yaw: -0.5, pitch: 0.28, flat: false };
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var cur = new Array(E).fill(0), from = cur.slice(), to = cur.slice(), tStart = 0, DUR = reduce ? 0 : 450;
-  var flatK = 1, flatFrom = 1, flatTo = 1, flatStart = 0, origin = { x: 0, y: 0 };
+  var flatK = 0, flatFrom = 0, flatTo = 0, flatStart = 0, origin = { x: 0, y: 0 };
 
   function target() {
     if (st.diff) return DATA.AI_Post.m.map(function (v, k) { return v - DATA.ADI_Post.m[k]; });
@@ -328,7 +328,7 @@
   }
   document.getElementById('groupSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; st.g = b.dataset.g; st.diff = false; go(); });
   document.getElementById('timeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; st.t = b.dataset.t; st.diff = false; go(); });
-  function setFlat(f) { st.flat = f; flatFrom = flatK; flatTo = f ? 1 : 0; flatStart = performance.now(); document.getElementById('v2').setAttribute('aria-pressed', f ? 'true' : 'false'); document.getElementById('v3').setAttribute('aria-pressed', f ? 'false' : 'true'); document.getElementById('hint').textContent = f ? 'Select a point to highlight its connections.' : 'The third dimension (SVD3) is added. Drag to rotate.'; }
+  function setFlat(f) { st.flat = f; flatFrom = flatK; flatTo = f ? 1 : 0; flatStart = performance.now(); document.getElementById('v2').setAttribute('aria-pressed', f ? 'true' : 'false'); document.getElementById('v3').setAttribute('aria-pressed', f ? 'false' : 'true'); document.getElementById('hint').textContent = f ? 'Select a point to highlight its connections.' : 'Drag to rotate. Select a point to highlight its connections.'; }
   document.getElementById('v2').addEventListener('click', function () { setFlat(true); });
   document.getElementById('v3').addEventListener('click', function () { setFlat(false); });
 
@@ -350,12 +350,12 @@
   if (window.matchMedia) { var mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', draw); }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
 
-  // optional deep link, e.g. #g=ADI&t=Post&view=flat&sel=8 or #diff=1
+  // optional deep link, e.g. #g=ADI&t=Post&view=2d&sel=8 or #diff=1
   (location.hash || '').replace(/^#/, '').split('&').forEach(function (kv) {
     var p = kv.split('='), k = p[0], v = p[1];
     if (k === 'g' && GROUP_NAME[v]) st.g = v;
     if (k === 't' && TIME_NAME[v]) st.t = v;
-    if (k === 'view' && v === '3d') { st.flat = false; flatK = 0; }
+    if (k === 'view' && v === '2d') { st.flat = true; flatK = 1; }
     if (k === 'sel' && +v >= 0 && +v < N) { st.sel = +v; }
   });
   setFlat(st.flat); flatK = st.flat ? 1 : 0; flatStart = 0;
